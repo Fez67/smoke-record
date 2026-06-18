@@ -1,5 +1,6 @@
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { ReasonPoint } from "../../lib/stats";
+import type { StatsMetric } from "../../models/smoke";
 import { EmptyState } from "../ui/EmptyState";
 import { ChartFrame } from "./ChartFrame";
 
@@ -10,9 +11,10 @@ type DonutChartProps = {
   description: string;
   data: ReasonPoint[];
   emptyText: string;
+  metric?: StatsMetric;
 };
 
-export function DonutChart({ title, description, data, emptyText }: DonutChartProps) {
+export function DonutChart({ title, description, data, emptyText, metric = "count" }: DonutChartProps) {
   return (
     <ChartFrame title={title} description={description}>
       {!data.length ? (
@@ -35,7 +37,14 @@ export function DonutChart({ title, description, data, emptyText }: DonutChartPr
                   <Cell key={entry.label} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value, _name, item) => [`${value} 次 · ${item.payload.percent}%`, item.payload.label]} />
+              <Tooltip
+                formatter={(value, _name, item) => [
+                  metric === "tar"
+                    ? `${Number(value).toFixed(1)} mg · ${item.payload.percent}%`
+                    : `${value} 次 · ${item.payload.percent}%`,
+                  item.payload.label,
+                ]}
+              />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: "#667085" }} />
             </PieChart>
           </ResponsiveContainer>

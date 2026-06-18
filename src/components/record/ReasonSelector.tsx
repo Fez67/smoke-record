@@ -22,14 +22,14 @@ export function ReasonSelector({
     <div className="space-y-3">
       <div>
         <p className="mb-2 text-xs font-semibold text-app-muted">常见原因</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="horizontal-chip-scroll">
           {reasons.map((reason) => (
             <button
               key={reason.id}
               type="button"
               onClick={() => onSelect(reason)}
               className={[
-                "min-h-10 rounded-full border px-3 text-sm font-semibold transition",
+                "min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition",
                 selectedId === reason.id
                   ? "border-app-teal bg-app-teal text-white"
                   : "border-app-line bg-white text-app-muted hover:border-teal-200 hover:bg-app-soft hover:text-app-ink",
@@ -41,7 +41,7 @@ export function ReasonSelector({
           <button
             type="button"
             onClick={() => onSelect(undefined)}
-            className="min-h-10 rounded-full border border-app-line bg-white px-3 text-sm font-semibold text-app-muted transition hover:bg-app-soft"
+            className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-app-line bg-white px-3 text-sm font-semibold text-app-muted transition hover:bg-app-soft"
           >
             不填写
           </button>
@@ -50,14 +50,14 @@ export function ReasonSelector({
       {customReasonHistory.length ? (
         <div>
           <p className="mb-2 text-xs font-semibold text-app-muted">最近自定义</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="horizontal-chip-scroll">
             {customReasonHistory.map((label) => (
               <button
                 key={label}
                 type="button"
                 onClick={() => onCustomReasonChange(label)}
                 className={[
-                  "min-h-10 rounded-full border px-3 text-sm font-semibold transition",
+                "min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition",
                   !selectedId && customReason === label
                     ? "border-app-teal bg-app-teal text-white"
                     : "border-app-line bg-white text-app-muted hover:border-teal-200 hover:bg-app-soft hover:text-app-ink",

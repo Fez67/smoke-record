@@ -20,7 +20,7 @@ export function TargetSettings({ settings, onChange }: TargetSettingsProps) {
           <h2 className="text-lg font-semibold text-app-ink">限额设置</h2>
           <Button variant="secondary" onClick={() => setRecommendationOpen(true)}>
             <Sparkles size={17} />
-            推荐限额
+            减量计划建议
           </Button>
         </div>
         <div className="mt-4 space-y-4">

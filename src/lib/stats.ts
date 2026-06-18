@@ -7,7 +7,7 @@ import {
   startOfWeek,
   toDateKey,
 } from "./date";
-import type { SmokeRecord, StatsPeriod, UserSettings } from "../models/smoke";
+import type { SmokeRecord, StatsMetric, StatsPeriod, UserSettings } from "../models/smoke";
 
 export type DateRange = {
   start: Date;
@@ -75,14 +75,32 @@ export function countByDate(records: SmokeRecord[]) {
   }, {});
 }
 
+function recordMetricValue(record: SmokeRecord, metric: StatsMetric) {
+  if (metric === "count") return 1;
+  return typeof record.tarContentMg === "number" && Number.isFinite(record.tarContentMg) ? record.tarContentMg : 0;
+}
+
+function sumMetric(records: SmokeRecord[], metric: StatsMetric) {
+  return records.reduce((sum, record) => sum + recordMetricValue(record, metric), 0);
+}
+
+function metricByDate(records: SmokeRecord[], metric: StatsMetric) {
+  return records.reduce<Record<string, number>>((map, record) => {
+    const key = toDateKey(record.timestamp);
+    map[key] = (map[key] || 0) + recordMetricValue(record, metric);
+    return map;
+  }, {});
+}
+
 export function buildTrendData(
   records: SmokeRecord[],
   period: StatsPeriod,
   settings: UserSettings,
   now = new Date(),
+  metric: StatsMetric = "count",
 ): TrendPoint[] {
-  const counts = countByDate(records);
-  const target = settings.targetEnabled ? settings.dailyTarget : undefined;
+  const counts = metricByDate(records, metric);
+  const target = metric === "count" && settings.targetEnabled ? settings.dailyTarget : undefined;
   if (period === "week") {
     const range = getPeriodRange("week", settings, now);
     return rangeDays(range.start, range.end).map((day) => {
@@ -115,52 +133,62 @@ export function buildTrendData(
         const date = new Date(record.timestamp);
         return date.getFullYear() === now.getFullYear() && date.getMonth() === index;
       });
-      return { label: `${index + 1}月`, count: monthRecords.length };
+      return { label: `${index + 1}月`, count: sumMetric(monthRecords, metric) };
     });
   }
   const todayRecords = recordsInRange(records, getPeriodRange("day", settings, now));
   return Array.from({ length: 24 }, (_, hour) => ({
     label: `${hour}`,
-    count: todayRecords.filter((record) => new Date(record.timestamp).getHours() === hour).length,
+    count: sumMetric(
+      todayRecords.filter((record) => new Date(record.timestamp).getHours() === hour),
+      metric,
+    ),
   }));
 }
 
-export function buildReasonRank(records: SmokeRecord[]): ReasonPoint[] {
-  const total = records.length;
+export function buildReasonRank(records: SmokeRecord[], metric: StatsMetric = "count"): ReasonPoint[] {
+  const total = sumMetric(records, metric);
   if (!total) return [];
   const counts = records.reduce<Record<string, number>>((map, record) => {
     const label = record.reasonText?.trim() || "未填写";
-    map[label] = (map[label] || 0) + 1;
+    map[label] = (map[label] || 0) + recordMetricValue(record, metric);
     return map;
   }, {});
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const sorted = Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5);
   const rest = sorted.slice(5).reduce((sum, [, count]) => sum + count, 0);
   const rows = rest > 0 ? [...top, ["其他", rest] as [string, number]] : top;
   return rows.map(([label, count]) => ({ label, count, percent: Math.round((count / total) * 100) }));
 }
 
-export function buildCigaretteRank(records: SmokeRecord[]): ReasonPoint[] {
+export function buildCigaretteRank(records: SmokeRecord[], metric: StatsMetric = "count"): ReasonPoint[] {
   const namedRecords = records.filter((record) => record.cigaretteName?.trim());
-  const total = namedRecords.length;
+  const total = sumMetric(namedRecords, metric);
   if (!total) return [];
   const counts = namedRecords.reduce<Record<string, number>>((map, record) => {
     const label = record.cigaretteName?.trim() || "未填写";
-    map[label] = (map[label] || 0) + 1;
+    map[label] = (map[label] || 0) + recordMetricValue(record, metric);
     return map;
   }, {});
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const sorted = Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5);
   const rest = sorted.slice(5).reduce((sum, [, count]) => sum + count, 0);
   const rows = rest > 0 ? [...top, ["其他", rest] as [string, number]] : top;
   return rows.map(([label, count]) => ({ label, count, percent: Math.round((count / total) * 100) }));
 }
 
-export function buildHourDistribution(records: SmokeRecord[]) {
+export function buildHourDistribution(records: SmokeRecord[], metric: StatsMetric = "count") {
   return Array.from({ length: 24 }, (_, hour) => ({
     label: `${hour}:00`,
     hour,
-    count: records.filter((record) => new Date(record.timestamp).getHours() === hour).length,
+    count: sumMetric(
+      records.filter((record) => new Date(record.timestamp).getHours() === hour),
+      metric,
+    ),
   }));
 }
 
@@ -182,12 +210,29 @@ export function summarizeRange(records: SmokeRecord[], range: DateRange, setting
   };
 }
 
-export function getTopReason(records: SmokeRecord[]) {
-  return buildReasonRank(records)[0];
+export function summarizeTarRange(records: SmokeRecord[], range: DateRange) {
+  const rangeRecords = recordsInRange(records, range);
+  const days = rangeDays(range.start, range.end);
+  const filledRecords = rangeRecords.filter(
+    (record) => typeof record.tarContentMg === "number" && Number.isFinite(record.tarContentMg),
+  ).length;
+  const total = sumMetric(rangeRecords, "tar");
+  return {
+    total,
+    average: total / Math.max(days.length, 1),
+    filledRecords,
+    totalRecords: rangeRecords.length,
+    completeness: rangeRecords.length ? filledRecords / rangeRecords.length : 0,
+    days: days.length,
+  };
 }
 
-export function getPeakHour(records: SmokeRecord[]) {
-  const buckets = buildHourDistribution(records).sort((a, b) => b.count - a.count);
+export function getTopReason(records: SmokeRecord[], metric: StatsMetric = "count") {
+  return buildReasonRank(records, metric)[0];
+}
+
+export function getPeakHour(records: SmokeRecord[], metric: StatsMetric = "count") {
+  const buckets = buildHourDistribution(records, metric).sort((a, b) => b.count - a.count);
   return buckets[0]?.count ? buckets[0] : undefined;
 }
 
@@ -196,11 +241,47 @@ export function buildInsights(
   period: StatsPeriod,
   settings: UserSettings,
   now = new Date(),
+  metric: StatsMetric = "count",
 ) {
   const currentRange = getPeriodRange(period, settings, now);
   const previousRange = getPreviousRange(period, settings, now);
   const currentRecords = recordsInRange(records, currentRange);
   const previousRecords = recordsInRange(records, previousRange);
+  if (metric === "tar") {
+    const current = summarizeTarRange(records, currentRange);
+    const previous = summarizeTarRange(records, previousRange);
+    const topReason = getTopReason(currentRecords, "tar");
+    const topCigarette = buildCigaretteRank(currentRecords, "tar")[0];
+    const peakHour = getPeakHour(currentRecords, "tar");
+    const delta = current.total - previous.total;
+    const insights: string[] = [];
+
+    if (current.filledRecords === 0) {
+      insights.push(
+        current.totalRecords
+          ? "当前范围已有记录，但尚未填写焦油含量，暂时无法形成标称焦油趋势。"
+          : "当前范围还没有记录，可以先记录一次作为起点。",
+      );
+      return insights;
+    }
+
+    if (delta === 0) {
+      insights.push("当前范围标称焦油总量与上一周期持平。");
+    } else {
+      insights.push(
+        `当前范围标称焦油总量较上一周期${delta > 0 ? "增加" : "减少"}${Math.abs(delta).toFixed(1)} mg。`,
+      );
+    }
+    insights.push(`当前范围日均标称焦油量 ${current.average.toFixed(1)} mg。`);
+    insights.push(`焦油记录完整度为 ${current.filledRecords} / ${current.totalRecords}。`);
+    if (topReason) insights.push(`标称焦油量最高的原因是“${topReason.label}”，占比 ${topReason.percent}%。`);
+    if (topCigarette) {
+      insights.push(`标称焦油量最高的香烟类别是“${topCigarette.label}”，占比 ${topCigarette.percent}%。`);
+    }
+    if (peakHour) insights.push(`标称焦油量较高的时段集中在 ${peakHour.label} 附近。`);
+    return insights;
+  }
+
   const current = summarizeRange(records, currentRange, settings);
   const topReason = getTopReason(currentRecords);
   const topCigarette = buildCigaretteRank(currentRecords)[0];

@@ -37,6 +37,7 @@ export type StorageSchema = {
 };
 
 export type StatsPeriod = "day" | "week" | "month" | "year";
+export type StatsMetric = "count" | "tar";
 
 export type RecordDraft = {
   timestamp: string;

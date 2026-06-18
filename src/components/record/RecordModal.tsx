@@ -142,14 +142,14 @@ function RecordModalContent({
         {cigaretteHistory.length ? (
           <div>
             <p className="mb-2 text-xs font-semibold text-app-muted">最近使用</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="horizontal-chip-scroll">
               {cigaretteHistory.map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => setCigaretteName(name)}
                   className={[
-                    "min-h-10 rounded-full border px-3 text-sm font-semibold transition",
+                    "min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition",
                     cigaretteName === name
                       ? "border-app-teal bg-app-teal text-white"
                       : "border-app-line bg-white text-app-muted hover:border-teal-200 hover:bg-app-soft hover:text-app-ink",
@@ -181,14 +181,14 @@ function RecordModalContent({
         {tarHistory.length ? (
           <div>
             <p className="mb-2 text-xs font-semibold text-app-muted">最近焦油含量</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="horizontal-chip-scroll">
               {tarHistory.map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setTarContentMg(`${value}`)}
                   className={[
-                    "min-h-10 rounded-full border px-3 text-sm font-semibold transition",
+                    "min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition",
                     Number(tarContentMg) === value
                       ? "border-app-teal bg-app-teal text-white"
                       : "border-app-line bg-white text-app-muted hover:border-teal-200 hover:bg-app-soft hover:text-app-ink",
@@ -223,7 +223,7 @@ function RecordModalContent({
           />
           {errors.note ? <span className="mt-1 block text-xs font-semibold text-app-red">{errors.note}</span> : null}
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="sticky bottom-0 z-10 -mx-1 grid grid-cols-2 gap-3 border-t border-app-line bg-white/96 px-1 pb-1 pt-3 backdrop-blur">
           <Button variant="secondary" onClick={onClose}>
             取消
           </Button>

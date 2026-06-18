@@ -48,12 +48,12 @@ export function MonthCalendar({
   return (
     <section className="motion-card rounded-lg border border-app-line bg-white p-4 shadow-hairline">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Button variant="ghost" className="h-10 w-10 p-0" onClick={() => onMonthChange(addMonths(month, -1))} aria-label="上个月">
-          <ChevronLeft size={18} />
+        <Button variant="ghost" className="h-12 w-12 p-0" onClick={() => onMonthChange(addMonths(month, -1))} aria-label="上个月">
+          <ChevronLeft size={22} />
         </Button>
         <h2 className="text-lg font-semibold text-app-ink">{monthLabel(month)}</h2>
-        <Button variant="ghost" className="h-10 w-10 p-0" onClick={() => onMonthChange(addMonths(month, 1))} aria-label="下个月">
-          <ChevronRight size={18} />
+        <Button variant="ghost" className="h-12 w-12 p-0" onClick={() => onMonthChange(addMonths(month, 1))} aria-label="下个月">
+          <ChevronRight size={22} />
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-app-muted">

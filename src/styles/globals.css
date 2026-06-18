@@ -78,6 +78,20 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+.horizontal-chip-scroll {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.horizontal-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 html[data-theme="dark"] body {
   background: #090a0c;
 }

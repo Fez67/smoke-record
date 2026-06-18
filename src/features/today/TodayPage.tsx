@@ -10,11 +10,13 @@ import { MetricCard } from "../../components/ui/MetricCard";
 import { AnimatedNumber } from "../../components/ui/AnimatedNumber";
 import { RecordModal } from "../../components/record/RecordModal";
 import { RecordList } from "../../components/record/RecordList";
+import { DeleteRecordDialog } from "../../components/record/DeleteRecordDialog";
 
 export function TodayPage() {
   const store = useSmokeStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<SmokeRecord | undefined>();
+  const [deletingRecord, setDeletingRecord] = useState<SmokeRecord | undefined>();
   const [lastAddedId, setLastAddedId] = useState<string | undefined>();
   const todayRange = useMemo(() => getPeriodRange("day", store.data.settings), [store.data.settings]);
   const todayRecords = useMemo(() => recordsInRange(store.records, todayRange), [store.records, todayRange]);
@@ -49,7 +51,7 @@ export function TodayPage() {
   }
 
   function handleDelete(id: string) {
-    if (confirm("确定删除这条记录吗？")) store.deleteRecord(id);
+    setDeletingRecord(store.records.find((record) => record.id === id));
   }
 
   function undoLastRecord() {
@@ -165,6 +167,15 @@ export function TodayPage() {
         requireDetails={!editingRecord && target !== undefined && count >= target}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+      />
+      <DeleteRecordDialog
+        record={deletingRecord}
+        onClose={() => setDeletingRecord(undefined)}
+        onConfirm={(record) => {
+          store.deleteRecord(record.id);
+          setDeletingRecord(undefined);
+          if (lastAddedId === record.id) setLastAddedId(undefined);
+        }}
       />
     </div>
   );

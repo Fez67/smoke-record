@@ -3,6 +3,7 @@ import { DayDetail } from "../../components/calendar/DayDetail";
 import { MonthCalendar } from "../../components/calendar/MonthCalendar";
 import { ActivityHeatmap } from "../../components/calendar/ActivityHeatmap";
 import { RecordModal } from "../../components/record/RecordModal";
+import { DeleteRecordDialog } from "../../components/record/DeleteRecordDialog";
 import { countByDate, getPeriodRange, recordsInRange } from "../../lib/stats";
 import type { RecordDraft, SmokeRecord } from "../../models/smoke";
 import { useSmokeStore } from "../../state/smoke-store";
@@ -12,6 +13,7 @@ export function CalendarPage() {
   const [month, setMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [editingRecord, setEditingRecord] = useState<SmokeRecord | undefined>();
+  const [deletingRecord, setDeletingRecord] = useState<SmokeRecord | undefined>();
   const [modalOpen, setModalOpen] = useState(false);
   const monthRange = useMemo(
     () => ({
@@ -31,7 +33,7 @@ export function CalendarPage() {
   }
 
   function handleDelete(id: string) {
-    if (confirm("确定删除这条记录吗？")) store.deleteRecord(id);
+    setDeletingRecord(store.records.find((record) => record.id === id));
   }
 
   return (
@@ -73,6 +75,14 @@ export function CalendarPage() {
         tarHistory={store.tarHistory}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+      />
+      <DeleteRecordDialog
+        record={deletingRecord}
+        onClose={() => setDeletingRecord(undefined)}
+        onConfirm={(record) => {
+          store.deleteRecord(record.id);
+          setDeletingRecord(undefined);
+        }}
       />
     </div>
   );
