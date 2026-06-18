@@ -1,0 +1,79 @@
+import { useMemo, useState } from "react";
+import { DayDetail } from "../../components/calendar/DayDetail";
+import { MonthCalendar } from "../../components/calendar/MonthCalendar";
+import { ActivityHeatmap } from "../../components/calendar/ActivityHeatmap";
+import { RecordModal } from "../../components/record/RecordModal";
+import { countByDate, getPeriodRange, recordsInRange } from "../../lib/stats";
+import type { RecordDraft, SmokeRecord } from "../../models/smoke";
+import { useSmokeStore } from "../../state/smoke-store";
+
+export function CalendarPage() {
+  const store = useSmokeStore();
+  const [month, setMonth] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [editingRecord, setEditingRecord] = useState<SmokeRecord | undefined>();
+  const [modalOpen, setModalOpen] = useState(false);
+  const monthRange = useMemo(
+    () => ({
+      start: new Date(month.getFullYear(), month.getMonth(), 1),
+      end: new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999),
+    }),
+    [month],
+  );
+  const selectedRange = useMemo(() => getPeriodRange("day", store.data.settings, selectedDate), [store.data.settings, selectedDate]);
+  const monthRecords = useMemo(() => recordsInRange(store.records, monthRange), [store.records, monthRange]);
+  const selectedRecords = useMemo(() => recordsInRange(store.records, selectedRange), [store.records, selectedRange]);
+  const counts = useMemo(() => countByDate(monthRecords), [monthRecords]);
+
+  function handleSave(draft: RecordDraft) {
+    if (editingRecord) store.updateRecord(editingRecord.id, draft);
+    setModalOpen(false);
+  }
+
+  function handleDelete(id: string) {
+    if (confirm("确定删除这条记录吗？")) store.deleteRecord(id);
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="motion-card">
+        <p className="text-sm font-semibold text-app-muted">按日期复盘</p>
+        <h1 className="mt-1 text-3xl font-semibold text-app-ink">日历</h1>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+        <MonthCalendar
+          month={month}
+          selectedDate={selectedDate}
+          counts={counts}
+          settings={store.data.settings}
+          onMonthChange={setMonth}
+          onSelectDate={setSelectedDate}
+        />
+        <DayDetail
+          date={selectedDate}
+          records={selectedRecords}
+          settings={store.data.settings}
+          onEdit={(record) => {
+            setEditingRecord(record);
+            setModalOpen(true);
+          }}
+          onDelete={handleDelete}
+        />
+      </div>
+
+      <ActivityHeatmap records={store.records} settings={store.data.settings} />
+
+      <RecordModal
+        open={modalOpen}
+        record={editingRecord}
+        reasons={store.visibleReasons}
+        customReasonHistory={store.customReasonHistory}
+        cigaretteHistory={store.cigaretteHistory}
+        tarHistory={store.tarHistory}
+        onClose={() => setModalOpen(false)}
+        onSave={handleSave}
+      />
+    </div>
+  );
+}

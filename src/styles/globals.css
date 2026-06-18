@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --app-canvas: 246 247 245;
+  --app-surface: 255 255 255;
+  --app-soft: 238 246 244;
+  --app-ink: 23 23 23;
+  --app-muted: 102 112 133;
+  --app-line: 221 229 225;
+  --app-teal: 15 118 110;
+  --app-teal-soft: 204 251 241;
+  --app-amber: 217 119 6;
+  --app-red: 220 38 38;
+  --app-calendar-empty: 255 255 255;
+  --app-heat-0: 241 245 249;
+  --app-heat-1: 204 251 241;
+  --app-heat-2: 94 234 212;
+  --app-heat-3: 20 184 166;
+  --app-heat-4: 15 118 110;
+  --app-over-bg: 254 226 226;
+  color: rgb(var(--app-ink));
+  background: rgb(var(--app-canvas));
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-theme="dark"] {
+  --app-canvas: 9 10 12;
+  --app-surface: 18 20 22;
+  --app-soft: 27 30 33;
+  --app-ink: 247 248 248;
+  --app-muted: 148 154 162;
+  --app-line: 43 47 52;
+  --app-teal: 13 148 136;
+  --app-teal-soft: 17 65 59;
+  --app-amber: 245 184 65;
+  --app-red: 248 113 113;
+  --app-calendar-empty: 20 22 25;
+  --app-heat-0: 29 32 35;
+  --app-heat-1: 22 78 70;
+  --app-heat-2: 19 112 98;
+  --app-heat-3: 20 158 139;
+  --app-heat-4: 45 212 191;
+  --app-over-bg: 50 27 30;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: rgb(var(--app-canvas));
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(20, 184, 166, 0.12), transparent 26rem),
+    linear-gradient(180deg, #fbfcfb 0%, #f6f7f5 42%, #eef6f4 100%);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-theme="dark"] body {
+  background: #090a0c;
+}
+
+html[data-theme="dark"] [class*="bg-white"] {
+  background-color: rgb(var(--app-surface) / 0.96) !important;
+}
+
+html[data-theme="dark"] [class*="from-white"] {
+  --tw-gradient-from: rgb(20 22 25) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(var(--app-surface) / 0) var(--tw-gradient-to-position) !important;
+}
+
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: #202327 !important;
+}
+
+html[data-theme="dark"] .bg-teal-50 {
+  background-color: #102c29 !important;
+}
+
+html[data-theme="dark"] .bg-amber-50 {
+  background-color: #2e2515 !important;
+}
+
+html[data-theme="dark"] .bg-red-50,
+html[data-theme="dark"] .bg-red-100 {
+  background-color: #321b1e !important;
+}
+
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-800 {
+  color: #fde68a !important;
+}
+
+html[data-theme="dark"] .text-red-900 {
+  color: #fecaca !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color: rgb(var(--app-ink));
+  background-color: #101214 !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #6f757d;
+}
+
+html[data-theme="dark"] section,
+html[data-theme="dark"] [class*="shadow-hairline"] {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="dark"] nav {
+  border-color: #25282c;
+}
+
+html[data-theme="dark"] button[role="radio"][aria-checked="true"] {
+  background: #172321 !important;
+  border-color: #2dd4bf !important;
+  box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.22);
+}
+
+html[data-theme="dark"] button[role="radio"][aria-checked="false"] {
+  background: #111315 !important;
+}
+
+html[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #292d31;
+}
+
+html[data-theme="dark"] .recharts-cartesian-axis-tick-value,
+html[data-theme="dark"] .recharts-legend-item-text {
+  fill: #a3b2ab !important;
+  color: #a3b2ab !important;
+}
+
+html[data-theme="dark"] .recharts-default-tooltip {
+  border-color: #34383d !important;
+  background: #151719 !important;
+  color: #f7f8f8 !important;
+}
+
+html[data-theme="dark"] .recharts-tooltip-label,
+html[data-theme="dark"] .recharts-tooltip-item {
+  color: #eff5f2 !important;
+}
+
+html[data-theme="dark"] .recharts-pie-sector path {
+  stroke: #121416;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
