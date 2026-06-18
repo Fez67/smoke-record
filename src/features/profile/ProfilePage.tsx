@@ -3,7 +3,7 @@ import { DataBackup } from "../../components/settings/DataBackup";
 import { PrivacyNote } from "../../components/settings/PrivacyNote";
 import { ReasonManager } from "../../components/settings/ReasonManager";
 import { TargetSettings } from "../../components/settings/TargetSettings";
-import { useSmokeStore } from "../../state/smoke-store";
+import { useSmokeStore } from "../../state/smoke-store-context";
 import { normalizeAppearance } from "../../lib/theme";
 
 export function ProfilePage() {
@@ -21,11 +21,17 @@ export function ProfilePage() {
         />
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7 [&>section]:h-full">
+        <div className="lg:col-span-7 lg:self-stretch [&>section]:h-full">
           <TargetSettings settings={store.data.settings} onChange={store.updateSettings} />
         </div>
-        <div className="lg:col-span-5 [&>section]:h-full">
-          <ReasonManager reasons={store.visibleReasons} onAdd={store.addReason} onHide={store.hideReason} onDelete={store.deleteReason} />
+        <div className="lg:col-span-5 lg:self-stretch [&>section]:h-full">
+          <ReasonManager
+            reasons={store.allReasons}
+            onAdd={store.addReason}
+            onHide={store.hideReason}
+            onRestore={store.restoreReason}
+            onDelete={store.deleteReason}
+          />
         </div>
         <div className="lg:col-span-5 [&>section]:h-full">
           <DataBackup data={store.data} onImport={store.replaceData} onClear={store.clearData} />

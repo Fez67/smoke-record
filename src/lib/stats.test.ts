@@ -6,7 +6,10 @@ import {
   buildInsights,
   buildReasonRank,
   buildTrendData,
+  getComparablePeriodRanges,
+  getElapsedPeriodRange,
   getPeriodRange,
+  summarizeRange,
   summarizeTarRange,
 } from "./stats";
 
@@ -92,5 +95,52 @@ describe("nominal tar statistics", () => {
     expect(text).toContain("2 / 3");
     expect(text).not.toContain("焦油限额");
     expect(text).not.toContain("安全摄入");
+  });
+});
+
+describe("elapsed period statistics", () => {
+  it("excludes future weekdays from averages and limit-day counts", () => {
+    const now = new Date("2026-06-18T12:00:00+08:00");
+    const range = getElapsedPeriodRange("week", settings, now);
+    const summary = summarizeRange([], range, settings);
+
+    expect(range.start.getDay()).toBe(1);
+    expect(range.end.getDate()).toBe(18);
+    expect(summary.days).toBe(4);
+    expect(summary.achievedDays).toBe(4);
+  });
+
+  it("compares a partial week with the same span of the previous week", () => {
+    const ranges = getComparablePeriodRanges("week", settings, new Date("2026-06-18T12:00:00+08:00"));
+
+    expect(ranges.current.start.getDate()).toBe(15);
+    expect(ranges.current.end.getDate()).toBe(18);
+    expect(ranges.previous.start.getDate()).toBe(8);
+    expect(ranges.previous.end.getDate()).toBe(11);
+  });
+
+  it("uses the same clock time for day comparison", () => {
+    const ranges = getComparablePeriodRanges("day", settings, new Date("2026-06-18T12:34:00+08:00"));
+
+    expect(ranges.current.end.getHours()).toBe(12);
+    expect(ranges.current.end.getMinutes()).toBe(34);
+    expect(ranges.previous.end.getHours()).toBe(12);
+    expect(ranges.previous.end.getMinutes()).toBe(34);
+  });
+
+  it("caps a previous month comparison at that month's last day", () => {
+    const ranges = getComparablePeriodRanges("month", settings, new Date("2026-03-31T12:00:00+08:00"));
+
+    expect(ranges.current.end.getDate()).toBe(31);
+    expect(ranges.previous.end.getMonth()).toBe(1);
+    expect(ranges.previous.end.getDate()).toBe(28);
+  });
+
+  it("maps leap day year comparison to February 28", () => {
+    const ranges = getComparablePeriodRanges("year", settings, new Date("2028-02-29T12:00:00+08:00"));
+
+    expect(ranges.previous.end.getFullYear()).toBe(2027);
+    expect(ranges.previous.end.getMonth()).toBe(1);
+    expect(ranges.previous.end.getDate()).toBe(28);
   });
 });

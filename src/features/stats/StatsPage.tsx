@@ -2,15 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { StatsMetric, StatsPeriod } from "../../models/smoke";
-import { useSmokeStore } from "../../state/smoke-store";
+import { useSmokeStore } from "../../state/smoke-store-context";
 import {
   buildHourDistribution,
   buildCigaretteRank,
   buildInsights,
   buildReasonRank,
   buildTrendData,
-  getPeriodRange,
-  getPreviousRange,
+  getComparablePeriodRanges,
   recordsInRange,
   summarizeRange,
   summarizeTarRange,
@@ -41,8 +40,12 @@ export function StatsPage() {
   const [metric, setMetric] = useState<StatsMetric>("count");
   const metricContentRef = useRef<HTMLDivElement | null>(null);
   const settings = store.data.settings;
-  const range = useMemo(() => getPeriodRange(period, settings), [period, settings]);
-  const previousRange = useMemo(() => getPreviousRange(period, settings), [period, settings]);
+  const comparableRanges = useMemo(
+    () => getComparablePeriodRanges(period, settings),
+    [period, settings],
+  );
+  const range = comparableRanges.current;
+  const previousRange = comparableRanges.previous;
   const rangeRecords = useMemo(() => recordsInRange(store.records, range), [store.records, range]);
   const previousRecords = useMemo(() => recordsInRange(store.records, previousRange), [store.records, previousRange]);
   const trendData = useMemo(

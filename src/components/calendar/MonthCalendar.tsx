@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, addMonths, monthLabel, startOfWeek, toDateKey } from "../../lib/date";
+import { addDays, addMonths, monthLabel, toDateKey } from "../../lib/date";
+import { getCalendarGridRange } from "../../lib/calendar-grid";
 import { getLimitColor, LIMIT_COLORS } from "../../lib/limit-color";
 import type { UserSettings } from "../../models/smoke";
 import { Button } from "../ui/Button";
@@ -25,8 +26,7 @@ export function MonthCalendar({
   onSelectDate,
 }: MonthCalendarProps) {
   const selectedRef = useRef<HTMLButtonElement | null>(null);
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  const gridStart = startOfWeek(firstDay, settings.firstDayOfWeek);
+  const gridStart = getCalendarGridRange(month, settings.firstDayOfWeek).start;
   const days = Array.from({ length: 42 }, (_, index) => addDays(gridStart, index));
   const maxCount = Math.max(1, ...Object.values(counts));
   const todayKey = toDateKey(new Date());

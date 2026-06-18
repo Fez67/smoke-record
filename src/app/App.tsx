@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Button } from "../components/ui/Button";
@@ -6,11 +6,17 @@ import { Card } from "../components/ui/Card";
 import { MetricCard } from "../components/ui/MetricCard";
 import { buildInsights, buildReasonRank, getPeriodRange, recordsInRange } from "../lib/stats";
 import type { AppRoute } from "./routes";
-import { useSmokeStore } from "../state/smoke-store";
+import { useSmokeStore } from "../state/smoke-store-context";
 import { TodayPage } from "../features/today/TodayPage";
-import { StatsPage } from "../features/stats/StatsPage";
-import { CalendarPage } from "../features/calendar/CalendarPage";
-import { ProfilePage } from "../features/profile/ProfilePage";
+import { PwaUpdatePrompt } from "../components/pwa/PwaUpdatePrompt";
+
+const StatsPage = lazy(() => import("../features/stats/StatsPage").then((module) => ({ default: module.StatsPage })));
+const CalendarPage = lazy(() =>
+  import("../features/calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })),
+);
+const ProfilePage = lazy(() =>
+  import("../features/profile/ProfilePage").then((module) => ({ default: module.ProfilePage })),
+);
 
 const routeIds: AppRoute[] = ["today", "stats", "calendar", "profile"];
 
@@ -93,7 +99,16 @@ export function App() {
           </Button>
         </div>
       ) : null}
-      {renderRoute(route)}
+      <Suspense
+        fallback={
+          <div className="motion-card flex min-h-64 items-center justify-center rounded-lg border border-app-line bg-white text-sm font-semibold text-app-muted">
+            正在加载…
+          </div>
+        }
+      >
+        {renderRoute(route)}
+      </Suspense>
+      <PwaUpdatePrompt />
     </AppLayout>
   );
 }

@@ -18,4 +18,10 @@ describe("record modal usability layout", () => {
     expect(modalSource.match(/horizontal-chip-scroll/g)?.length).toBeGreaterThanOrEqual(2);
     expect(reasonSource.match(/horizontal-chip-scroll/g)?.length).toBeGreaterThanOrEqual(2);
   });
+
+  it("uses the requested cigarette category example", () => {
+    const modalSource = readFileSync(new URL("./RecordModal.tsx", import.meta.url), "utf8");
+
+    expect(modalSource).toContain('placeholder="例如：白利群、七星"');
+  });
 });

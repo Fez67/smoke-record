@@ -60,6 +60,67 @@ export function getPreviousRange(period: StatsPeriod, settings: UserSettings, no
   return { start, end: endOfDay(new Date(now.getFullYear() - 1, 11, 31)) };
 }
 
+export function getElapsedPeriodRange(
+  period: StatsPeriod,
+  settings: UserSettings,
+  now = new Date(),
+): DateRange {
+  const displayRange = getPeriodRange(period, settings, now);
+  return {
+    start: displayRange.start,
+    end: period === "day" ? new Date(now) : endOfDay(now),
+  };
+}
+
+export function getComparablePeriodRanges(
+  period: StatsPeriod,
+  settings: UserSettings,
+  now = new Date(),
+): { current: DateRange; previous: DateRange } {
+  const current = getElapsedPeriodRange(period, settings, now);
+
+  if (period === "day") {
+    const previousStart = startOfDay(addDays(now, -1));
+    const previousEnd = new Date(previousStart);
+    previousEnd.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    return { current, previous: { start: previousStart, end: previousEnd } };
+  }
+
+  if (period === "week") {
+    const previousStart = addDays(current.start, -7);
+    const elapsedDays = Math.round((startOfDay(current.end).getTime() - current.start.getTime()) / 86_400_000);
+    return {
+      current,
+      previous: { start: previousStart, end: endOfDay(addDays(previousStart, elapsedDays)) },
+    };
+  }
+
+  if (period === "month") {
+    const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const previousLastDay = daysInMonth(previousStart);
+    const comparableDay = Math.min(now.getDate(), previousLastDay);
+    return {
+      current,
+      previous: {
+        start: previousStart,
+        end: endOfDay(new Date(previousStart.getFullYear(), previousStart.getMonth(), comparableDay)),
+      },
+    };
+  }
+
+  const previousStart = new Date(now.getFullYear() - 1, 0, 1);
+  const previousMonth = now.getMonth();
+  const previousLastDay = daysInMonth(new Date(now.getFullYear() - 1, previousMonth, 1));
+  const comparableDay = Math.min(now.getDate(), previousLastDay);
+  return {
+    current,
+    previous: {
+      start: previousStart,
+      end: endOfDay(new Date(now.getFullYear() - 1, previousMonth, comparableDay)),
+    },
+  };
+}
+
 export function recordsInRange(records: SmokeRecord[], range: DateRange) {
   return records.filter((record) => {
     const timestamp = new Date(record.timestamp);
@@ -243,8 +304,7 @@ export function buildInsights(
   now = new Date(),
   metric: StatsMetric = "count",
 ) {
-  const currentRange = getPeriodRange(period, settings, now);
-  const previousRange = getPreviousRange(period, settings, now);
+  const { current: currentRange, previous: previousRange } = getComparablePeriodRanges(period, settings, now);
   const currentRecords = recordsInRange(records, currentRange);
   const previousRecords = recordsInRange(records, previousRange);
   if (metric === "tar") {

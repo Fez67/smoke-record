@@ -53,6 +53,7 @@ export function AppLayout({ activeRoute, onRouteChange, children, aside }: AppLa
               <button
                 key={route.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => onRouteChange(route.id)}
                 className={[
                   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold transition",
@@ -84,6 +85,7 @@ export function AppLayout({ activeRoute, onRouteChange, children, aside }: AppLa
               <button
                 key={route.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => onRouteChange(route.id)}
                 className={[
                   "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-semibold transition",

@@ -3,7 +3,7 @@ import { AlertTriangle, CirclePlus, Gauge, RotateCcw } from "lucide-react";
 import { formatDateZh } from "../../lib/date";
 import { buildReasonRank, getPeriodRange, recordsInRange } from "../../lib/stats";
 import type { RecordDraft, SmokeRecord } from "../../models/smoke";
-import { useSmokeStore } from "../../state/smoke-store";
+import { useSmokeStore } from "../../state/smoke-store-context";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { MetricCard } from "../../components/ui/MetricCard";
@@ -11,6 +11,9 @@ import { AnimatedNumber } from "../../components/ui/AnimatedNumber";
 import { RecordModal } from "../../components/record/RecordModal";
 import { RecordList } from "../../components/record/RecordList";
 import { DeleteRecordDialog } from "../../components/record/DeleteRecordDialog";
+import { OverLimitDialog } from "../../components/today/OverLimitDialog";
+import { dismissOverLimitDialog, loadUiState, shouldShowOverLimitDialog } from "../../lib/ui-state";
+import { toDateKey } from "../../lib/date";
 
 export function TodayPage() {
   const store = useSmokeStore();
@@ -18,6 +21,10 @@ export function TodayPage() {
   const [editingRecord, setEditingRecord] = useState<SmokeRecord | undefined>();
   const [deletingRecord, setDeletingRecord] = useState<SmokeRecord | undefined>();
   const [lastAddedId, setLastAddedId] = useState<string | undefined>();
+  const [overLimitDialogOpen, setOverLimitDialogOpen] = useState(false);
+  const [dismissedOverLimitDateKey, setDismissedOverLimitDateKey] = useState(
+    () => loadUiState().overLimitDismissedDateKey,
+  );
   const todayRange = useMemo(() => getPeriodRange("day", store.data.settings), [store.data.settings]);
   const todayRecords = useMemo(() => recordsInRange(store.records, todayRange), [store.records, todayRange]);
   const reasonRank = useMemo(() => buildReasonRank(todayRecords), [todayRecords]);
@@ -46,6 +53,20 @@ export function TodayPage() {
     } else {
       const record = store.addRecord(draft);
       setLastAddedId(record.id);
+      const todayKey = toDateKey(new Date());
+      if (
+        target !== undefined &&
+        toDateKey(draft.timestamp) === todayKey &&
+        shouldShowOverLimitDialog({
+          beforeCount: count,
+          afterCount: count + 1,
+          limit: target,
+          dateKey: todayKey,
+          dismissedDateKey: dismissedOverLimitDateKey,
+        })
+      ) {
+        setOverLimitDialogOpen(true);
+      }
     }
     setModalOpen(false);
   }
@@ -142,7 +163,7 @@ export function TodayPage() {
         <MetricCard label="限额模式" value={target === undefined ? "关闭" : "开启"} helper="可在我的页面调整" />
       </div>
 
-      <Card>
+      <Card id="today-records">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-app-ink">最近记录</h2>
         </div>
@@ -164,7 +185,8 @@ export function TodayPage() {
         customReasonHistory={store.customReasonHistory}
         cigaretteHistory={store.cigaretteHistory}
         tarHistory={store.tarHistory}
-        requireDetails={!editingRecord && target !== undefined && count >= target}
+        records={store.records}
+        settings={store.data.settings}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
       />
@@ -175,6 +197,24 @@ export function TodayPage() {
           store.deleteRecord(record.id);
           setDeletingRecord(undefined);
           if (lastAddedId === record.id) setLastAddedId(undefined);
+        }}
+      />
+      <OverLimitDialog
+        open={overLimitDialogOpen}
+        count={count}
+        limit={target ?? 0}
+        onDismiss={() => {
+          const todayKey = toDateKey(new Date());
+          dismissOverLimitDialog(todayKey);
+          setDismissedOverLimitDateKey(todayKey);
+          setOverLimitDialogOpen(false);
+        }}
+        onViewRecords={() => {
+          const todayKey = toDateKey(new Date());
+          dismissOverLimitDialog(todayKey);
+          setDismissedOverLimitDateKey(todayKey);
+          setOverLimitDialogOpen(false);
+          requestAnimationFrame(() => document.getElementById("today-records")?.scrollIntoView({ behavior: "smooth" }));
         }}
       />
     </div>

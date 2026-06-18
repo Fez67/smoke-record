@@ -1,5 +1,6 @@
 import type { SmokeReason } from "../../models/smoke";
 import { CUSTOM_REASON_MAX_LENGTH } from "../../models/smoke";
+import { splitReasons } from "../../lib/reasons";
 
 type ReasonSelectorProps = {
   reasons: SmokeReason[];
@@ -18,12 +19,15 @@ export function ReasonSelector({
   onSelect,
   onCustomReasonChange,
 }: ReasonSelectorProps) {
-  return (
-    <div className="space-y-3">
+  const reasonGroups = splitReasons(reasons);
+
+  function renderReasonRow(label: string, items: SmokeReason[]) {
+    if (!items.length) return null;
+    return (
       <div>
-        <p className="mb-2 text-xs font-semibold text-app-muted">常见原因</p>
+        <p className="mb-2 text-xs font-semibold text-app-muted">{label}</p>
         <div className="horizontal-chip-scroll">
-          {reasons.map((reason) => (
+          {items.map((reason) => (
             <button
               key={reason.id}
               type="button"
@@ -38,6 +42,17 @@ export function ReasonSelector({
               {reason.label}
             </button>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {renderReasonRow("常见原因", reasonGroups.defaults)}
+      {renderReasonRow("我的原因", reasonGroups.custom)}
+      <div>
+        <div className="horizontal-chip-scroll">
           <button
             type="button"
             onClick={() => onSelect(undefined)}

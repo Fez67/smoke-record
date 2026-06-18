@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -16,30 +14,10 @@ import {
   TAR_HISTORY_LIMIT,
 } from "../models/smoke";
 import { createId } from "../lib/ids";
+import { validateNewReason } from "../lib/reasons";
 import { createDefaultSchema, loadStorage, saveStorage } from "../lib/storage";
 import { applyAppearance, normalizeAppearance } from "../lib/theme";
-
-type StoreContextValue = {
-  data: StorageSchema;
-  records: SmokeRecord[];
-  visibleReasons: SmokeReason[];
-  customReasonHistory: string[];
-  cigaretteHistory: string[];
-  tarHistory: number[];
-  storageMessage?: string;
-  addRecord: (draft: RecordDraft) => SmokeRecord;
-  updateRecord: (id: string, draft: RecordDraft) => void;
-  deleteRecord: (id: string) => void;
-  addReason: (label: string) => void;
-  hideReason: (id: string) => void;
-  deleteReason: (id: string) => void;
-  updateSettings: (settings: Partial<UserSettings>) => void;
-  replaceData: (data: StorageSchema) => void;
-  clearData: () => void;
-  dismissStorageMessage: () => void;
-};
-
-const SmokeStoreContext = createContext<StoreContextValue | null>(null);
+import { SmokeStoreContext } from "./smoke-store-context";
 
 function normalizeDraft(draft: RecordDraft): RecordDraft {
   return {
@@ -161,7 +139,8 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
 
   const addReason = useCallback((label: string) => {
     const clean = label.trim();
-    if (!clean) return;
+    const error = validateNewReason(clean, data.reasons);
+    if (error) return error;
     const reason: SmokeReason = {
       id: createId("reason"),
       label: clean,
@@ -169,12 +148,20 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
       createdAt: new Date().toISOString(),
     };
     setData((current) => ({ ...current, reasons: [...current.reasons, reason] }));
-  }, []);
+    return undefined;
+  }, [data.reasons]);
 
   const hideReason = useCallback((id: string) => {
     setData((current) => ({
       ...current,
       reasons: current.reasons.map((reason) => (reason.id === id ? { ...reason, isHidden: true } : reason)),
+    }));
+  }, []);
+
+  const restoreReason = useCallback((id: string) => {
+    setData((current) => ({
+      ...current,
+      reasons: current.reasons.map((reason) => (reason.id === id ? { ...reason, isHidden: false } : reason)),
     }));
   }, []);
 
@@ -212,6 +199,7 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
     () => ({
       data,
       records,
+      allReasons: data.reasons,
       visibleReasons,
       customReasonHistory,
       cigaretteHistory,
@@ -222,6 +210,7 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
       deleteRecord,
       addReason,
       hideReason,
+      restoreReason,
       deleteReason,
       updateSettings,
       replaceData,
@@ -240,6 +229,7 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
       deleteRecord,
       dismissStorageMessage,
       hideReason,
+      restoreReason,
       records,
       replaceData,
       storageMessage,
@@ -250,10 +240,4 @@ export function SmokeStoreProvider({ children }: PropsWithChildren) {
   );
 
   return <SmokeStoreContext.Provider value={value}>{children}</SmokeStoreContext.Provider>;
-}
-
-export function useSmokeStore() {
-  const context = useContext(SmokeStoreContext);
-  if (!context) throw new Error("useSmokeStore must be used inside SmokeStoreProvider");
-  return context;
 }

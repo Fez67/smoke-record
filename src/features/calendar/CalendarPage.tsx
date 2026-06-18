@@ -6,7 +6,8 @@ import { RecordModal } from "../../components/record/RecordModal";
 import { DeleteRecordDialog } from "../../components/record/DeleteRecordDialog";
 import { countByDate, getPeriodRange, recordsInRange } from "../../lib/stats";
 import type { RecordDraft, SmokeRecord } from "../../models/smoke";
-import { useSmokeStore } from "../../state/smoke-store";
+import { useSmokeStore } from "../../state/smoke-store-context";
+import { getCalendarGridRange } from "../../lib/calendar-grid";
 
 export function CalendarPage() {
   const store = useSmokeStore();
@@ -16,11 +17,8 @@ export function CalendarPage() {
   const [deletingRecord, setDeletingRecord] = useState<SmokeRecord | undefined>();
   const [modalOpen, setModalOpen] = useState(false);
   const monthRange = useMemo(
-    () => ({
-      start: new Date(month.getFullYear(), month.getMonth(), 1),
-      end: new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999),
-    }),
-    [month],
+    () => getCalendarGridRange(month, store.data.settings.firstDayOfWeek),
+    [month, store.data.settings.firstDayOfWeek],
   );
   const selectedRange = useMemo(() => getPeriodRange("day", store.data.settings, selectedDate), [store.data.settings, selectedDate]);
   const monthRecords = useMemo(() => recordsInRange(store.records, monthRange), [store.records, monthRange]);
@@ -50,7 +48,12 @@ export function CalendarPage() {
           counts={counts}
           settings={store.data.settings}
           onMonthChange={setMonth}
-          onSelectDate={setSelectedDate}
+          onSelectDate={(date) => {
+            setSelectedDate(date);
+            if (date.getMonth() !== month.getMonth() || date.getFullYear() !== month.getFullYear()) {
+              setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+            }
+          }}
         />
         <DayDetail
           date={selectedDate}
@@ -73,6 +76,8 @@ export function CalendarPage() {
         customReasonHistory={store.customReasonHistory}
         cigaretteHistory={store.cigaretteHistory}
         tarHistory={store.tarHistory}
+        records={store.records}
+        settings={store.data.settings}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
       />

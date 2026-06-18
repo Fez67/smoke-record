@@ -2,7 +2,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { toDateTimeInputValue } from "../../lib/date";
 import { validateRecordDetails, type RecordDetailErrors } from "../../lib/record-validation";
-import type { RecordDraft, SmokeReason, SmokeRecord } from "../../models/smoke";
+import { getRecordDetailRequirement } from "../../lib/record-policy";
+import type { RecordDraft, SmokeReason, SmokeRecord, UserSettings } from "../../models/smoke";
 import { NOTE_MAX_LENGTH } from "../../models/smoke";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
@@ -15,7 +16,8 @@ type RecordModalProps = {
   customReasonHistory: string[];
   cigaretteHistory: string[];
   tarHistory: number[];
-  requireDetails?: boolean;
+  records: SmokeRecord[];
+  settings: UserSettings;
   onClose: () => void;
   onSave: (draft: RecordDraft) => void;
 };
@@ -27,7 +29,8 @@ export function RecordModal({
   customReasonHistory,
   cigaretteHistory,
   tarHistory,
-  requireDetails = false,
+  records,
+  settings,
   onClose,
   onSave,
 }: RecordModalProps) {
@@ -40,7 +43,8 @@ export function RecordModal({
       customReasonHistory={customReasonHistory}
       cigaretteHistory={cigaretteHistory}
       tarHistory={tarHistory}
-      requireDetails={requireDetails}
+      records={records}
+      settings={settings}
       onClose={onClose}
       onSave={onSave}
     />
@@ -53,7 +57,8 @@ function RecordModalContent({
   customReasonHistory,
   cigaretteHistory,
   tarHistory,
-  requireDetails = false,
+  records,
+  settings,
   onClose,
   onSave,
 }: Omit<RecordModalProps, "open">) {
@@ -75,15 +80,31 @@ function RecordModalContent({
   const [tarContentMg, setTarContentMg] = useState(initialValues.tarContentMg);
   const [note, setNote] = useState(initialValues.note);
   const [errors, setErrors] = useState<RecordDetailErrors>({});
+  const requirement = useMemo(
+    () =>
+      getRecordDetailRequirement({
+        records,
+        settings,
+        draftTimestamp: timestamp,
+        editingRecordId: record?.id,
+      }),
+    [record?.id, records, settings, timestamp],
+  );
+  const requireDetails = requirement.required;
 
   const selectedReason = reasons.find((reason) => reason.id === reasonId);
-  const defaultReasons = reasons.filter((reason) => reason.isDefault);
   const title = record ? "编辑记录" : "记录一次";
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const reasonText = customReason.trim() || selectedReason?.label;
-    const validationErrors = validateRecordDetails({ requireDetails, reasonText, note });
+    const latestRequirement = getRecordDetailRequirement({
+      records,
+      settings,
+      draftTimestamp: timestamp,
+      editingRecordId: record?.id,
+    });
+    const validationErrors = validateRecordDetails({ requireDetails: latestRequirement.required, reasonText, note });
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length) return;
     onSave({
@@ -114,7 +135,7 @@ function RecordModalContent({
           />
         </label>
         <ReasonSelector
-          reasons={defaultReasons}
+          reasons={reasons}
           selectedId={reasonId}
           customReason={customReason}
           customReasonHistory={customReasonHistory}
@@ -135,7 +156,7 @@ function RecordModalContent({
           <input
             value={cigaretteName}
             onChange={(event) => setCigaretteName(event.target.value)}
-            placeholder="例如：七星10、白利群"
+            placeholder="例如：白利群、七星"
             className="mt-2 h-11 w-full rounded-lg border border-app-line bg-white px-3 text-sm outline-none transition focus:border-app-teal focus:ring-2 focus:ring-teal-100"
           />
         </label>
